@@ -2322,10 +2322,10 @@ function renderSettings(){
         '<div class="settings-subhead">App Updates</div>'+
         '<p class="settings-copy">Check for the latest build or force-refresh the PWA if your phone has cached an older version.</p>'+
         '<div class="settings-inline-actions">'+
-          '<button class="settings-btn secondary" onclick="checkForAppUpdate()">🔄 Check for Updates</button>'+
+          '<button class="settings-btn secondary" id="update-btn" onclick="checkForAppUpdate()">🔄 Check for Updates</button>'+
           '<button class="settings-btn secondary" onclick="forceAppRefresh()">🔥 Force Refresh</button>'+
         '</div>'+
-        '<div class="settings-status">App version: <strong>2026.12.20.2</strong> · Home-screen installs can take a beat to pick up service worker updates, so force refresh if something looks stale.</div>'+
+        '<div class="settings-status" id="update-status">App version: <strong>2026.12.20.3</strong> · Updates now apply automatically when a new service worker activates.</div>'+
       '</div>'+
     '</div>';
 }
@@ -4159,8 +4159,25 @@ document.addEventListener('touchstart',function unlockAudio(){
 },true);
 /* === SERVICE WORKER REGISTRATION === */
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=2026.12.20.2').then(function(reg) {
+  var hadServiceWorkerController=!!navigator.serviceWorker.controller;
+  var serviceWorkerReloading=false;
+  if(hadServiceWorkerController){
+    navigator.serviceWorker.addEventListener('controllerchange',function(){
+      if(serviceWorkerReloading)return;
+      serviceWorkerReloading=true;
+      window.location.reload();
+    });
+  }
+  navigator.serviceWorker.register('./sw.js?v=2026.12.20.3',{updateViaCache:'none'}).then(function(reg) {
     console.log('SW registered, scope:', reg.scope);
+    reg.addEventListener('updatefound',function(){
+      var worker=reg.installing;
+      if(!worker)return;
+      worker.addEventListener('statechange',function(){
+        if(worker.state==='installed'&&navigator.serviceWorker.controller)worker.postMessage({type:'SKIP_WAITING'});
+      });
+    });
+    reg.update().catch(function(err){console.log('SW update check failed:',err)});
   }).catch(function(err) {
     console.log('SW registration failed:', err);
   });
