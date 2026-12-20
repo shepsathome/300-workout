@@ -1,4 +1,4 @@
-const CACHE_NAME = '300-2026.11.15';
+const CACHE_NAME = '300-2026.12.20';
 const ASSETS = [
   './',
   './index.html',
